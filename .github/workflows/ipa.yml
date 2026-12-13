@@ -5,6 +5,11 @@ on:
     branches: [ main ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      team_id:
+        description: "Apple Developer team ID (leave empty for unsigned)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -22,7 +27,9 @@ jobs:
           xcodebuild -version
           command -v xcodegen || brew install xcodegen
 
-      - name: build unsigned ipa
+      - name: build ipa
+        env:
+          DEVELOPMENT_TEAM: ${{ inputs.team_id }}
         run: ./scripts/build_ipa.sh
 
       - name: verify payload
