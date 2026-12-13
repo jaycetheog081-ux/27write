@@ -32,7 +32,6 @@
 #include <sys/attr.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
-#include <netinet6/in6.h>
 #include <sys/uio.h>
 #include <sys/mman.h>
 #else
@@ -187,18 +186,6 @@ static int p_sysctl_procname(void *buf, size_t len, uint64_t arg) {
     size_t sz = len;
     return sysctl(mib, 3, buf, &sz, NULL, 0);
 }
-
-struct probe {
-    const char *name;
-    probe_fn fn;
-    uint64_t arg;
-};
-
-struct probe {
-    const char *name;
-    probe_fn fn;
-    uint64_t arg;
-};
 
 static struct probe g_probes[] = {
     { "sysctl.kern.proc.all",        p_sysctl_all,        0 },
