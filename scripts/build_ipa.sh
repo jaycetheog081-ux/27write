@@ -41,7 +41,8 @@ if [ -z "${DEVELOPMENT_TEAM:-}" ]; then
     codesign --remove-signature "Payload/${APP_NAME}.app" 2>/dev/null || true
 fi
 
-(cd Payload && zip -qry "../${APP_NAME}.ipa" "${APP_NAME}.app")
+# zip from the repo root so the archive keeps the Payload/ prefix an .ipa needs
+zip -qry "${APP_NAME}.ipa" Payload
 
 echo "built ${APP_NAME}.ipa"
 ls -lh "${APP_NAME}.ipa"
