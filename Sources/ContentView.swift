@@ -9,6 +9,7 @@ struct ContentView: View {
         ("probe",   "Probe"),
         ("canary",  "Canary"),
         ("chain",   "Chain"),
+        ("prim",    "Prim"),
     ]
 
     var body: some View {

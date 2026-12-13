@@ -46,6 +46,31 @@ tweaks.list(); tweaks.run("x.js");
 Bundled samples: `hello.js`, `canary.js`, `wasm-add.js` (a 41-byte module
 that computes 42 — proof the interpreter path is live end to end).
 
+## Primitive (kernel read/write)
+
+`Engine/Krw.c` is the conversion layer: OOB write → arbitrary kernel access.
+
+```text
+krw_spray(32, 0x4000)     create pipe rings, filled, non-blocking reads
+krw_bind_oob(fn, ctx)     ← the only missing piece: a repeatable OOB
+krw_probe(kbase, 0xfeedfacf)   plant buffer=kbase, find which pipe serves it
+krw_read / krw_write      re-arms per call, then read(2)/write(2)
+```
+
+Why pipes survive iOS 27: a pipe's ring is a plain **kalloc data buffer**, not a
+`kalloc_type` object, so it sits in the generic size-class zones. `zone_require`
+validates typed objects at free time; a corrupted pipe is only reached through
+`read(2)`/`write(2)`, which trust the descriptor's `buffer` pointer. No PAC
+work is needed — these are data fields, not signed code pointers.
+
+What is **not** here: the trigger. `krw_probe` returns false and `kernel.read`
+returns an empty array until `krw_bind_oob` is given a working write. That is
+deliberate — the app reports capability, not hope.
+
+If the vulnerable allocation turns out to be a `kalloc_type` object rather than
+a kalloc data buffer, adjacency needs a same-type spray instead; the diff
+decides which, and only `krw_spray` changes.
+
 ## Install
 
 Unsigned IPA: sideload on a jailbroken or TrollStore-capable device with the
