@@ -20,8 +20,12 @@ targets:
     sources:
       - path: Sources
       - path: Engine
+      - path: vendor/wasm3/source
+        optional: true
     resources:
-      - path: Resources
+      - path: Resources/ios-27.1-a18.json
+      - path: Resources/tweaks
+        type: folder
     settings:
       base:
         PRODUCT_NAME: 27write
@@ -32,3 +36,9 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ARCHS: arm64
         SUPPORTS_MACCATALYST: NO
+        HEADER_SEARCH_PATHS:
+          - $(inherited)
+          - $(SRCROOT)/vendor/wasm3/source
+        OTHER_LDFLAGS:
+          - -framework
+          - JavaScriptCore

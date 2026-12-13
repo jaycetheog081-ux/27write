@@ -10,6 +10,7 @@ APP_NAME=27write
 BUNDLE_ID=ai.aginor.write27
 
 command -v xcodegen >/dev/null || { echo "xcodegen missing (brew install xcodegen)" >&2; exit 1; }
+./scripts/fetch_deps.sh
 xcodegen generate
 
 rm -rf build Payload "${APP_NAME}.ipa"

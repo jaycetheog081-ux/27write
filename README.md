@@ -23,6 +23,29 @@ CI: `.github/workflows/ipa.yml` builds on `macos-14` and uploads
 `27write-ipa` as an artifact. Hosted macOS minutes are not free on a private
 repo — the job needs a public repo, a spending limit, or a self-hosted runner.
 
+## Tweaks
+
+Drop a `.js` file into `Documents/tweaks` (Files app, since
+`UIFileSharingEnabled` is on) and run it from the Tweaks screen. The host is
+JavaScriptCore; WebAssembly runs on a vendored **wasm3** interpreter because a
+third-party iOS app has no JIT, so JSC's own WASM tier is unavailable.
+
+```js
+log("hello");                       // console
+engine.run("canary");               // "info" | "probe" | "canary" | "chain"
+engine.log();                       // engine output as a string
+kernel.base();                      // "0x..." or null until a primitive is installed
+kernel.read(addr, len);             // array of bytes (empty without a primitive)
+kernel.write(addr, bytes);          // bool
+offsets.get("ucred_uid");           // per-build number or null
+var h = wasm.load([0x00,0x61,...]); // module handle, -1 when wasm3 is absent
+wasm.call(h, "add", 20, 22);        // i32 in, i32 out
+tweaks.list(); tweaks.run("x.js");
+```
+
+Bundled samples: `hello.js`, `canary.js`, `wasm-add.js` (a 41-byte module
+that computes 42 — proof the interpreter path is live end to end).
+
 ## Install
 
 Unsigned IPA: sideload on a jailbroken or TrollStore-capable device with the

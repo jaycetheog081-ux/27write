@@ -39,6 +39,9 @@ struct ContentView: View {
             }
             .navigationTitle("27write")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                NavigationLink("Tweaks") { TweaksView() }
+            }
         }
     }
 
