@@ -1,0 +1,9 @@
+{
+  "build": "iOS 27.1 (A18)",
+  "note": "placeholder symbol values; regenerate per build with the kernelcache",
+  "allproc": "0x0",
+  "cs_enforce": "0x0",
+  "proc_pid": "0x110",
+  "proc_ucred": "0x118",
+  "ucred_uid": "0x20"
+}

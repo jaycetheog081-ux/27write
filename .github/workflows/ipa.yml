@@ -1,0 +1,37 @@
+name: ipa
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: build ipa (macos arm64)
+    runs-on: macos-14
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: toolchain
+        run: |
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+
+      - name: build unsigned ipa
+        run: ./scripts/build_ipa.sh
+
+      - name: verify payload
+        run: |
+          unzip -l 27write.ipa | head -20
+          test -n "$(unzip -Z1 27write.ipa | grep '^Payload/27write.app/27write$')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 27write-ipa
+          path: 27write.ipa
+          retention-days: 14
