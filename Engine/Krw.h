@@ -46,6 +46,12 @@ struct krw_pipe {
 };
 
 int  krw_spray(struct krw_pipe *p, int n, size_t cap);
+
+/* Tagged variant for UAF reclaim: every ring is filled with
+ * [tag][index][0x5a...]. If the freed object is reclaimed by one of these,
+ * bytes read through the dangling reference identify which one. */
+int  krw_spray_tagged(struct krw_pipe *p, int n, size_t cap, uint32_t tag);
+int  krw_identify(const uint8_t *buf, size_t n, uint32_t tag);
 void krw_bind_oob(struct krw_pipe *p, krw_oob_fn fn, void *ctx);
 void krw_release(struct krw_pipe *p);
 

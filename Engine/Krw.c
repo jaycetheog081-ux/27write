@@ -41,15 +41,22 @@ static int read_all(int fd, void *buf, size_t n) {
 }
 
 int krw_spray(struct krw_pipe *p, int n, size_t cap) {
-    if (!p || n <= 0 || n > KRW_MAX_PIPES || cap == 0) return -1;
+    return krw_spray_tagged(p, n, cap, 0);
+}
+
+int krw_spray_tagged(struct krw_pipe *p, int n, size_t cap, uint32_t tag) {
+    if (!p || n <= 0 || n > KRW_MAX_PIPES || cap < 8) return -1;
     memset(p, 0, sizeof *p);
     p->n = n;
     p->cap = cap;
     p->hit = -1;
     uint8_t *fill = malloc(cap);
     if (!fill) return -1;
-    memset(fill, 0x5a, cap);
     for (int i = 0; i < n; i++) {
+        memset(fill, 0x5a, cap);
+        memcpy(fill, &tag, 4);
+        uint32_t idx = (uint32_t)i;
+        memcpy(fill + 4, &idx, 4);
         p->fds[i][0] = p->fds[i][1] = -1;
         if (pipe(p->fds[i]) != 0) { free(fill); krw_release(p); return -1; }
         fcntl(p->fds[i][0], F_SETFL, O_NONBLOCK);   /* probing must not block */
@@ -61,6 +68,15 @@ int krw_spray(struct krw_pipe *p, int n, size_t cap) {
     }
     free(fill);
     return 0;
+}
+
+int krw_identify(const uint8_t *buf, size_t n, uint32_t tag) {
+    if (!buf || n < 8) return -1;
+    uint32_t got = 0, idx = 0;
+    memcpy(&got, buf, 4);
+    if (got != tag) return -1;
+    memcpy(&idx, buf + 4, 4);
+    return (int)idx;
 }
 
 void krw_release(struct krw_pipe *p) {

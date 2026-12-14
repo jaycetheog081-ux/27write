@@ -93,6 +93,71 @@ become root, and that is the minimum bar Apple describes.
 4. If typed → spray `ucred` and go straight for root; take r/w afterwards via
    `proc`/`task` only if you need to keep it.
 
+## CVE-2026-65350 — the better candidate for read/write
+
+| field | value |
+|---|---|
+| class | CWE-416, use-after-free |
+| component | **Kernel** |
+| impact | "unexpected system termination or **corrupt kernel memory**" |
+| fixed | iOS/iPadOS **26.7.2** and **27.2**, macOS 15.8.2 / 26.7.2 / 27.2, tvOS 27.2, visionOS 27.2, watchOS 27.2 |
+| credit | Nebula Security (@nebusecurity), Tim Michaud (@TimGMichaud), Xinru Chi of Pangu Lab |
+| scoring | 7.1, AV:L / AC:L / PR:N / UI:R |
+| PoC | none public |
+
+A UAF is structurally a better krw candidate than an OOB write, for four
+reasons:
+
+1. **Repetition is free.** Free and reclaim as often as you like; no
+   one-shot constraint.
+2. **Content is chosen.** You decide what occupies the freed slot, so the
+   bytes the kernel later reads are yours.
+3. **Both directions are usually available.** The dangling reference goes
+   through the same syscall that created it: getters leak, setters write.
+4. **No adjacency lottery.** The OOB path needs the victim next to the
+   overflow; a UAF lets you *choose* the reclaimer. The only constraint is
+   matching the zone.
+
+### The model
+
+```text
+free(object)                    ← bug
+spray(same zone, controlled)    ← reclaim (tagged, so you can identify it)
+getter / setter through the stale pointer
+        → leak (kbase) or write-what-where
+```
+
+Two fixes shipped (26.7.2 and 27.2 on separate branches) means two diffs to
+read against each other — the freed object and the added teardown path will
+be visible twice.
+
+### Reclaim matrix on iOS 27
+
+| freed zone | reclaimer |
+|---|---|
+| `kalloc.<size>` data | pipe rings via `krw_spray_tagged` (tagged, identify by index), socket buffers |
+| `kalloc_type_<name>` | *same type only*; pick a type whose payload you control |
+| mbuf zones | mbuf cluster spray, size-matched |
+| `ipc.port` | port spray; still the hardest because of homology checks |
+
+`krw_spray_tagged` fills each ring with `[tag][index][0x5a…]`, and
+`krw_identify(buf, n, tag)` tells you which allocation the stale pointer hit.
+That works identically for a reclaim and for an OOB-adjacency hit.
+
+### Against 112507
+
+| | 112507 (OOB write) | 65350 (UAF) |
+|---|---|---|
+| repeatable | unknown | yes, by design |
+| content control | depends on the write | chosen via reclaim |
+| leak | needs a length corruption first | getter may leak directly |
+| adjacency | lottery | chosen reclaimer, zone must match |
+| shortest finish | pipe hijack | type confusion → krw |
+
+**Verdict: take 65350 for krw, keep 112507 for root via `ucred`.** The OOB
+write's six `u32` into a credential is still the cheapest escalation in the
+set; the UAF is the better engine for building read/write on top.
+
 ## Honest limits
 
 - `kalloc_type` + `zone_require` mean cross-type adjacency is a lottery, not a
