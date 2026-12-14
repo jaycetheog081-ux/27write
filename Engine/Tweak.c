@@ -31,6 +31,7 @@ extern struct krw *eng_krw(void);
 extern uint64_t eng_kbase(void);
 extern int eng_offsets_get(const char *key, uint64_t *out);
 extern int eng_krw_probe(uint64_t addr, uint64_t expect);
+extern void eng_set_leak(uint64_t leak);
 
 #define LOG_CAP (1 << 16)
 static char g_tlog[LOG_CAP];
@@ -212,6 +213,16 @@ static JSValueRef js_kernel_probe(JSContextRef c, JSObjectRef fn, JSObjectRef se
     return JSValueMakeBoolean(c, rc == 0);
 }
 
+static JSValueRef js_kernel_setleak(JSContextRef c, JSObjectRef fn, JSObjectRef self,
+                                    size_t argc, const JSValueRef argv[], JSValueRef *ex) {
+    (void)fn; (void)self; (void)ex;
+    if (argc < 1) return JSValueMakeBoolean(c, false);
+    uint64_t leak = parse_u64(c, argv[0]);
+    eng_set_leak(leak);
+    tlog("[kernel] leak 0x%llx", (unsigned long long)leak);
+    return JSValueMakeBoolean(c, true);
+}
+
 /* -------------------------------------------------------------- offsets */
 static JSValueRef js_offsets_get(JSContextRef c, JSObjectRef fn, JSObjectRef self,
                                  size_t argc, const JSValueRef argv[], JSValueRef *ex) {
@@ -358,6 +369,7 @@ int tweak_init(const char *dir) {
     JSObjectRef kern = JSObjectMake(g_tw.js, NULL, NULL);
     set_fn(g_tw.js, kern, "base", js_kernel_base);
     set_fn(g_tw.js, kern, "probe", js_kernel_probe);
+    set_fn(g_tw.js, kern, "setleak", js_kernel_setleak);
     set_fn(g_tw.js, kern, "read", js_kernel_read);
     set_fn(g_tw.js, kern, "write", js_kernel_write);
     JSStringRef kk = JSStringCreateWithUTF8CString("kernel");
