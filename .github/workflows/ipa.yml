@@ -15,6 +15,14 @@ permissions:
   contents: read
 
 jobs:
+  logic:
+    name: krw logic (linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fake-kernel selftest
+        run: make logic
+
   ipa:
     name: build ipa (macos arm64)
     runs-on: macos-15
@@ -36,6 +44,7 @@ jobs:
         run: |
           unzip -l 27write.ipa | head -20
           test -n "$(unzip -Z1 27write.ipa | grep '^Payload/27write.app/27write$')"
+          test -n "$(unzip -Z1 27write.ipa | grep '^Payload/27write.app/tweaks/sim.js$')"
 
       - uses: actions/upload-artifact@v4
         with:

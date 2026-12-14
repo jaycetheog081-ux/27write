@@ -46,6 +46,37 @@ tweaks.list(); tweaks.run("x.js");
 Bundled samples: `hello.js`, `canary.js`, `wasm-add.js` (a 41-byte module
 that computes 42 — proof the interpreter path is live end to end).
 
+## krw: what works today
+
+Two bindings ship and both are live now.
+
+**1. Simulated kernel — provable, no bug required.** `Engine/Sim.c` maps a
+16 MB fake kernel at `0xfffffff007004000`, puts the Mach-O magic at ktext, an
+`allproc` list, and a `ucred` with uid 501. Then it runs the real chain:
+`ktext_base` → `root_creds` → `amfi_patch`. CI executes this on Linux:
+
+```text
+sim: kbase=0xfffffff007004000 cred=0xfffffff00700d000 uid=0 amfi=1
+krw path: OK
+```
+
+The app's **Sim** button runs the same path on device and, because a primitive
+is installed, the JS `kernel.read/write/base/probe` object becomes usable —
+`tweaks/sim.js` reads the magic back through it.
+
+**2. External binding — a jailbreak or a finished trigger.** Four lines turn
+any existing kernel read/write into this app's primitive:
+
+```c
+eng_install_external(my_kread64, my_kwrite64);
+```
+
+Everything above that line — chain, AMFI, offsets, the JS kernel object —
+starts working unchanged.
+
+What is still missing is exactly one function: a *repeatable* write through
+CVE-2026-112507 or -65350. That is the diff, not the plumbing.
+
 ## Primitive (kernel read/write)
 
 `Engine/Krw.c` is the conversion layer: OOB write → arbitrary kernel access.

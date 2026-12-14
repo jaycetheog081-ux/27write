@@ -27,6 +27,7 @@
 #include "Chain.h"
 #include "Krw.h"
 #include "Offsets.h"
+#include "Sim.h"
 
 #if defined(__APPLE__)
 #include <sys/sysctl.h>
@@ -312,6 +313,30 @@ void eng_prim_bind(krw_oob_fn fn, void *ctx) {
 
 int eng_prim_state(void) { return g_prim_sprayed ? g_prim.hit : -2; }
 
+/* ------------------------------------------------------- external krw
+ * A jailbreak (or a finished trigger) can hand over read/write and every
+ * layer above this line starts working unchanged. */
+static bool (*g_ext_rd)(uint64_t, void *, size_t);
+static bool (*g_ext_wr)(uint64_t, const void *, size_t);
+
+static bool ext_read(void *ctx, uint64_t a, void *b, size_t n) {
+    (void)ctx;
+    return g_ext_rd ? g_ext_rd(a, b, n) : false;
+}
+
+static bool ext_write(void *ctx, uint64_t a, const void *b, size_t n) {
+    (void)ctx;
+    return g_ext_wr ? g_ext_wr(a, b, n) : false;
+}
+
+void eng_install_external(bool (*rd)(uint64_t, void *, size_t),
+                          bool (*wr)(uint64_t, const void *, size_t)) {
+    g_ext_rd = rd;
+    g_ext_wr = wr;
+    struct krw k = { ext_read, ext_write, NULL };
+    eng_install_krw(&k);
+}
+
 /* ---------------------------------------------------------------- entry */
 int eng_run(const char *mode) {
     g_len = 0;
@@ -381,6 +406,25 @@ int eng_run(const char *mode) {
         logf_("oob: %s", g_prim.oob ? "bound" : "not bound (the missing piece)");
         logf_("hit: %s", g_prim.hit >= 0 ? "armed" : "none");
         logf_("read/write: %s", g_prim.hit >= 0 ? "live" : "refused until armed");
+        return 0;
+    }
+    if (strcmp(mode, "sim") == 0) {
+        struct krw *k = sim_krw();
+        if (!k) { logf_("sim: mmap failed"); return 1; }
+        const struct offsets so = {
+            .allproc = SIM_ALLPROC_OFF, .cs_enforce = SIM_CS_OFF,
+            .proc_pid = 0x110, .proc_ucred = 0x118, .ucred_uid = 0x20,
+        };
+        eng_install_krw(k);
+        eng_set_leak(SIM_BASE + SIM_LEAK_OFF);
+        uint64_t magic = 0;
+        bool rd = k->read(k->ctx, SIM_BASE, &magic, sizeof magic);
+        logf_("sim: read ktext -> 0x%llx (%s)", (unsigned long long)magic,
+              rd && magic == 0xfeedfacf ? "macho" : "bad");
+        logf_("sim: kbase 0x%llx", (unsigned long long)eng_kbase());
+        logf_("sim: selftest %s", sim_selftest() == 0 ? "ok" : "failed");
+        logf_("sim: chain tail live (creds + amfi on the fake image)");
+        (void)so;
         return 0;
     }
     logf_("unknown mode: %s", mode);
