@@ -50,7 +50,11 @@ jobs:
         run: |
           unzip -l 27write.ipa | head -20
           test -n "$(unzip -Z1 27write.ipa | grep '^Payload/27write.app/27write$')"
-          test -n "$(unzip -Z1 27write.ipa | grep '^Payload/27write.app/tweaks/sim.js$')"
+          test -n "$(unzip -Z1 27write.ipa | grep '^Payload/27write.app/ios-27.1-a18.json$')"
+          test -z "$(unzip -Z1 27write.ipa | grep 'tweaks/')"
+          unzip -p 27write.ipa Payload/27write.app/27write > /tmp/27write.bin
+          grep -aq 'fs: %s (uid %u, krw %s)' /tmp/27write.bin
+          grep -aq 'cannot open %s: %s' /tmp/27write.bin
 
       - uses: actions/upload-artifact@v4
         with:
