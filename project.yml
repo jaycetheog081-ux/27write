@@ -22,9 +22,6 @@ targets:
       - path: Engine
       - path: Resources/ios-27.1-a18.json
         buildPhase: resources
-      - path: Resources/tweaks
-        type: folder
-        buildPhase: resources
       - path: vendor/wasm3/source
         optional: true
         includes:

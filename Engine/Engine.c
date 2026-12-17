@@ -26,6 +26,7 @@
 #include "Canary.h"
 #include "Chain.h"
 #include "Krw.h"
+#include "FS.h"
 #include "Offsets.h"
 #include "Sim.h"
 
@@ -273,6 +274,7 @@ void eng_install_krw(struct krw *k) {
     if (!k) return;
     g_krw_slot = *k;
     g_krw_ready = 1;
+    gtr_fs_note_krw(true);
 }
 
 void eng_set_leak(uint64_t leak) { g_leak = leak; }
@@ -406,6 +408,12 @@ int eng_run(const char *mode) {
         logf_("oob: %s", g_prim.oob ? "bound" : "not bound (the missing piece)");
         logf_("hit: %s", g_prim.hit >= 0 ? "armed" : "none");
         logf_("read/write: %s", g_prim.hit >= 0 ? "live" : "refused until armed");
+        return 0;
+    }
+    if (strcmp(mode, "fs") == 0) {
+        char buf[256];
+        gtr_fs_report(buf, sizeof buf);
+        logf_("%s", buf);
         return 0;
     }
     if (strcmp(mode, "sim") == 0) {

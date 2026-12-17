@@ -1,6 +1,17 @@
 import SwiftUI
 
 struct ContentView: View {
+    var body: some View {
+        TabView {
+            ConsoleView()
+                .tabItem { Label("Jailbreak", systemImage: "terminal") }
+            FileBrowserView()
+                .tabItem { Label("Files", systemImage: "folder") }
+        }
+    }
+}
+
+struct ConsoleView: View {
     @State private var log: String = ""
     @State private var busy: String? = nil
 
@@ -10,6 +21,7 @@ struct ContentView: View {
         ("canary",  "Canary"),
         ("chain",   "Chain"),
         ("prim",    "Prim"),
+        ("fs",      "FS"),
         ("sim",     "Sim"),
     ]
 
@@ -25,25 +37,24 @@ struct ContentView: View {
             .background(Color.black.opacity(0.92))
             .foregroundStyle(Color(red: 0.85, green: 0.95, blue: 0.85))
             .safeAreaInset(edge: .bottom) {
-                HStack(spacing: 10) {
-                    ForEach(modes, id: \.0) { mode, title in
-                        Button(title) { run(mode) }
-                            .buttonStyle(.bordered)
-                            .disabled(busy != nil)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(modes, id: \.0) { mode, title in
+                            Button(title) { run(mode) }
+                                .buttonStyle(.bordered)
+                                .disabled(busy != nil)
+                        }
+                        if let busy {
+                            ProgressView().controlSize(.small)
+                            Text(busy).font(.caption2)
+                        }
                     }
-                    if let busy {
-                        ProgressView().controlSize(.small)
-                        Text(busy).font(.caption2)
-                    }
+                    .padding(10)
                 }
-                .padding(10)
                 .background(.ultraThinMaterial)
             }
             .navigationTitle("27write")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                NavigationLink("Tweaks") { TweaksView() }
-            }
         }
     }
 
